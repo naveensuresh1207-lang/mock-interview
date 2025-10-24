@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI‑Powered Mock Interview Portal — Demo</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#7c5cff;--muted:#9aa4b2;--glass:rgba(255,255,255,0.04)}
+    html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#071129 0%, #051023 100%);color:#e6eef6}
+    .wrap{max-width:960px;margin:32px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:6px 0 18px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:linear-gradient(180deg,var(--accent),#5a42d6);border:0;padding:10px 12px;border-radius:8px;color:white;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .small{padding:8px 10px;font-size:13px}
+    .question{font-weight:600;font-size:18px;margin:8px 0}
+    textarea{width:100%;min-height:120px;border-radius:8px;padding:12px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit}
+    .log{background:linear-gradient(180deg,#071428 0%, #032034 100%);padding:10px;border-radius:10px;color:var(--muted);font-size:13px;min-height:120px}
+    .metric{display:flex;gap:8px;align-items:center}
+    .metric .value{font-weight:700}
+    footer{margin-top:16px;color:var(--muted);font-size:13px}
+    .pill{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:999px;font-size:13px}
+    .hint{font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <rect x="1" y="1" width="22" height="22" rx="6" fill="#101827"></rect>
+        <path d="M7 8h10M7 12h6M7 16h10" stroke="#7c5cff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>AI‑Powered Mock Interview Portal — Demo</h1>
+        <p class="lead">Ask interview questions (text or voice), record responses, get instant AI feedback (demo heuristics + server placeholder).</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Interview area -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="pill">Step 1</div>
+            <strong>Interview</strong>
+          </div>
+          <div class="hint">Browser mic & speech APIs required for voice features</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div id="question" class="question">Press <em>Ask Next</em> to start the mock interview.</div>
+
+          <div class="controls" style="margin-top:10px">
+            <button id="askNext">Ask Next</button>
+            <button id="speakQ" class="ghost small">🔊 Speak question</button>
+            <button id="editQ" class="ghost small">✏️ Edit question</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <label class="hint">Your answer (auto-transcribed if using voice; editable):</label>
+            <textarea id="transcript" placeholder="Your transcript will appear here..."></textarea>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+            <button id="startRec">● Start Recording</button>
+            <button id="stopRec" class="ghost">■ Stop</button>
+            <button id="playRec" class="ghost">▶️ Play</button>
+            <button id="downloadRec" class="ghost">⬇️ Download</button>
+            <button id="analyze" style="margin-left:auto">Get Instant Feedback</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="log" id="feedback">Feedback will show here.</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right: Sidebar -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>Question Bank</strong><div class="hint">Click a question to load it</div></div>
+          <div class="pill">3 levels</div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+          <button class="ghost" onclick="loadQuestion(0)">Tell me about yourself</button>
+          <button class="ghost" onclick="loadQuestion(1)">Describe a time you faced conflict at work</button>
+          <button class="ghost" onclick="loadQuestion(2)">How do you design a scalable system?</button>
+        </div>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+
+        <div>
+          <strong>Metrics</strong>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <div class="metric">Words: <div class="value" id="wordCount">0</div></div>
+            <div class="metric">Duration (s): <div class="value" id="duration">0.0</div></div>
+            <div class="metric">Filler words: <div class="value" id="fillers">0</div></div>
+          </div>
+        </div>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+
+        <div>
+          <strong>Integration</strong>
+          <p class="hint">This demo uses client‑side heuristics for instant feedback. Replace <code>/api/ai-feedback</code> with your server that calls OpenAI or another model for richer feedback.</p>
+          <button id="sendServer" class="small">Send to Server (placeholder)</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>Notes: For full voice transcription you may need an HTTPS origin and a browser that supports Web Speech API (SpeechRecognition). This file is self-contained — save as <code>ai-mock-interview.html</code> and open in Chrome/Edge for best results.</footer>
+  </div>
+
+  <script>
+    // --- Simple demo interview app
+    const questions = [
+      'Tell me about yourself.',
+      'Describe a time you faced conflict at work and how you resolved it.',
+      'How would you design a scalable system for millions of users?'
+    ];
+
+    let qIndex = -1;
+    const qEl = document.getElementById('question');
+    const transcriptEl = document.getElementById('transcript');
+    const feedbackEl = document.getElementById('feedback');
+    const wordCountEl = document.getElementById('wordCount');
+    const durationEl = document.getElementById('duration');
+    const fillersEl = document.getElementById('fillers');
+
+    document.getElementById('askNext').addEventListener('click', () => {
+      qIndex = (qIndex + 1) % questions.length;
+      loadQuestion(qIndex);
+      speakText(questions[qIndex]);
+      feedbackEl.textContent = 'Ready — answer the question using the microphone (Start Recording) or type your response.';
+    });
+
+    window.loadQuestion = function(i){ qIndex = i; qEl.textContent = questions[i]; }
+
+    document.getElementById('speakQ').addEventListener('click', ()=> speakText(qEl.textContent));
+    document.getElementById('editQ').addEventListener('click', ()=>{ const newQ = prompt('Edit question', qEl.textContent); if(newQ!==null) qEl.textContent = newQ;});
+
+    // --- Text-to-speech
+    function speakText(text){
+      if(!('speechSynthesis' in window)) return alert('TTS not supported');
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1; u.pitch = 1;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
+
+    // --- Speech recognition (for live transcription) ; WebSpeech API
+    let recognition = null;
+    if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SR();
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+      recognition.onresult = (ev) => {
+        let txt = '';
+        for(const res of ev.results) txt += res[0].transcript + (res.isFinal ? ' ' : '');
+        transcriptEl.value = txt.trim();
+        computeMetrics();
+      };
+      recognition.onerror = (e)=> console.log('Recognition error', e);
+      recognition.onend = ()=> console.log('Recognition ended');
+    }
+
+    // --- MediaRecorder for audio capture and playback
+    let mediaRecorder, audioChunks = [], audioBlob, audioUrl, audioStartTime;
+
+    document.getElementById('startRec').addEventListener('click', async ()=>{
+      // Start both MediaRecorder and SpeechRecognition (if available)
+      try{
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        mediaRecorder.onstop = e => {
+          audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+          audioUrl = URL.createObjectURL(audioBlob);
+          document.getElementById('playRec').dataset.url = audioUrl;
+          document.getElementById('downloadRec').href = audioUrl;
+          document.getElementById('downloadRec').download = 'answer.webm';
+        };
+        mediaRecorder.start();
+        audioStartTime = Date.now();
+        feedbackEl.textContent = 'Recording...';
+        // start live speech recognition if available
+        if(recognition){ recognition.start(); }
+      }catch(err){ console.error(err); alert('Could not access microphone: ' + err.message); }
+    });
+
+    document.getElementById('stopRec').addEventListener('click', ()=>{
+      if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      if(recognition) try{ recognition.stop(); }catch(e){}
+      const dur = ((Date.now() - audioStartTime)/1000).toFixed(2);
+      durationEl.textContent = dur;
+      feedbackEl.textContent = 'Stopped. You can play, download, edit transcript, or request feedback.';
+      computeMetrics();
+    });
+
+    document.getElementById('playRec').addEventListener('click', ()=>{
+      const url = document.getElementById('playRec').dataset.url;
+      if(!url) return alert('No recording yet');
+      const audio = new Audio(url); audio.play();
+    });
+
+    document.getElementById('downloadRec').addEventListener('click', (e)=>{
+      const url = e.currentTarget.href;
+      if(!url) e.preventDefault();
+    });
+
+    // --- Simple heuristics-based feedback
+    const fillerList = ['um','uh','like','you know','so','actually','basically','right'];
+
+    function computeMetrics(){
+      const text = transcriptEl.value || '';
+      const words = text.trim().split(/\s+/).filter(Boolean);
+      const wc = words.length || 0;
+      wordCountEl.textContent = wc;
+      // count fillers (simple substring match)
+      const lower = text.toLowerCase();
+      let fillerCount = 0;
+      fillerList.forEach(f => { const re = new RegExp('\\b'+escapeRegExp(f)+'\\b','g'); const m = lower.match(re); if(m) fillerCount += m.length; });
+      fillersEl.textContent = fillerCount;
+      // duration already set when recording stops
+      // Compose small feedback
+      let notes = [];
+      if(wc < 15) notes.push('Answer is quite short — try to add more detail and examples.');
+      if(fillerCount > Math.max(2, Math.floor(wc/25))) notes.push('Too many filler words — pause and breathe. Avoid "um", "uh", "like".');
+      if(wc >= 80) notes.push('Nice length — you gave a long answer; make sure it stays structured (STAR for behavioral).');
+      if(notes.length===0) notes.push('Good answer. Consider adding a brief example or result to strengthen your response.');
+
+      feedbackEl.innerHTML = '<strong>Instant Feedback (client)</strong><br>\n' + notes.map(n=>'• '+n).join('<br>') + '<hr><em>Tip:</em> Click <strong>Send to Server</strong> to request a model-powered critique (server endpoint required).';
+      return {wc, fillerCount};
+    }
+
+    function escapeRegExp(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+    document.getElementById('analyze').addEventListener('click', ()=>{
+      computeMetrics();
+      // highlight common issues in feedback box (already done)
+    });
+
+    // --- Server placeholder: send transcript for richer AI feedback
+    document.getElementById('sendServer').addEventListener('click', async ()=>{
+      const transcript = transcriptEl.value.trim();
+      if(!transcript) return alert('Transcript empty');
+      feedbackEl.textContent = 'Sending to server for model feedback...';
+      try{
+        // Replace the URL with your server endpoint which calls OpenAI / other model and returns JSON { feedback: '...' }
+        const res = await fetch('/api/ai-feedback', {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ question: qEl.textContent, answer: transcript })
+        });
+        if(!res.ok) throw new Error('Server returned ' + res.status);
+        const data = await res.json();
+        // Expecting {feedback: 'string', score: number}
+        feedbackEl.innerHTML = '<strong>Model feedback</strong><br>' + (data.feedback || JSON.stringify(data));
+      }catch(err){
+        console.error(err);
+        feedbackEl.innerHTML = '<strong>Server error</strong><br>Could not get server feedback. See console.\n\nTip: Implement a server-side route /api/ai-feedback that calls OpenAI\'s API (or similar) and returns a JSON payload { feedback: string }. Do not embed your API key in client code.';
+      }
+    });
+
+    // --- Small UX: update metrics on typing
+    transcriptEl.addEventListener('input', ()=> computeMetrics());
+
+    // Accessibility: keyboard shortcut N to ask next
+    document.addEventListener('keydown', (e)=>{ if(e.key.toLowerCase()==='n') document.getElementById('askNext').click(); });
+
+    // Initial load
+    loadQuestion(0);
+  </script>
+</body>
+</html>
